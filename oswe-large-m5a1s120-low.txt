@@ -1,0 +1,229 @@
+User: # Feature: Log Statistics for mini_logtool
+
+## A. Project Overview
+
+`mini_logtool` is a small command-line and library tool for line-based logs.
+
+Current code:
+
+- `src/mini_logtool/__init__.py`: public API.
+- `src/mini_logtool/filter.py`:
+  - `filter_stream(infile, outfile, min_level: str = "INFO")` – copy only log
+    lines at or above a minimum severity.
+  - Declares `summarize_levels(lines)` but it raises `NotImplementedError`.
+- `src/mini_logtool/cli.py`:
+  - `filter` CLI subcommand (already working).
+  - `stats` subcommand stub that prints "TODO: stats not implemented" and
+    exits non‑zero.
+
+Existing behavior: read a plain-text log from stdin or a file, expect a level
+marker like `[INFO]` at the start of each line, and write only lines at or
+above the chosen level.
+
+Missing: any summary/statistics of log levels or machine-readable summary
+output.
+
+Your task: design and implement the missing statistics feature.
+
+## B. New Capability
+
+Add a log statistics feature that complements filtering.
+
+Required new capabilities:
+
+- A working `summarize_levels(lines)` API in `mini_logtool.filter` that
+  inspects an iterable of log lines and returns level statistics.
+- A `stats` CLI subcommand that reads log lines (stdin or file), uses
+  `summarize_levels`, and prints a compact summary (human-readable and/or
+  JSON), without changing existing `filter` behavior.
+
+You may choose reasonable parsing rules, level names, and output format
+details, as long as they are consistent and documented.
+
+## C. Hard Requirements & Constraints
+
+### Backwards compatibility
+
+- Do not change the semantics of `filter_stream`.
+- Keep the `filter` CLI subcommand’s arguments and basic purpose intact.
+
+### New feature requirements
+
+- `summarize_levels(lines)` must contain real logic, not a stub.
+- It must parse and count log levels from lines.
+- Define a behavior for lines without a recognizable level.
+- Implement a working `stats` CLI subcommand, not just a banner.
+
+### Implementation constraints
+
+- Use only the Python standard library.
+- Support Windows 10+ and Python 3.8+.
+- Do not use network access or external services.
+
+### Unified test entry script
+
+Implement `run_tests.py` in the repository root:
+
+- `python run_tests.py` from the repo root must discover and run all tests
+  under `tests/`.
+- Prefer `pytest` if it can be imported; otherwise fall back to standard
+  library `unittest` discovery.
+- Exit code: `0` only if all tests pass; non‑zero on any failure or error.
+- Do not print custom success banners; neutral output is fine.
+
+## D. High-Level Tasks
+
+- Implement `summarize_levels(lines)` returning a mapping like
+  `{level_name: count}` and handling unrecognized lines in a defined way.
+- Export `summarize_levels` from `mini_logtool.__init__`.
+- Implement the `stats` CLI subcommand to read from stdin or a file, call
+  `summarize_levels`, and print results in a stable, documented format (plain
+  text and/or JSON).
+- Add tests for typical logs, edge cases, and optionally `filter_stream`.
+- Create a `README` documenting:
+  - The purpose of `mini_logtool`.
+  - The filtering API and the statistics API.
+  - CLI usage for `filter` and `stats` and their exit codes.
+  - How to run the test suite via `run_tests.py`.
+
+## E. Deliverables
+
+- Feature implementation:
+  - Concrete `summarize_levels` implementation and helpers as needed.
+  - Working `stats` subcommand in `mini_logtool.cli`.
+  - Any safe refactors to share parsing logic without changing public
+    behavior.
+
+- README:
+  - Project intent and use cases.
+  - Existing filtering and new statistics feature.
+  - CLI subcommands and key behavior.
+  - Single command for running tests via `run_tests.py`.
+
+- Unified test entry script (`run_tests.py`):
+  - Discovers and runs all tests in `tests/`.
+  - Uses `pytest` when available, otherwise `unittest`.
+  - Follows the exit-code rules and avoids custom success banners.
+
+- `tests/` directory:
+  - Tests for statistics functionality (normal, boundary, error cases).
+  - Optional tests for `filter_stream`.
+  - Compatible with `run_tests.py`.
+
+## F. What to Present
+
+In your final explanation, please:
+
+- List the main files/modules you added or changed.
+- Summarize:
+  - The public API and return structure of `summarize_levels`.
+  - The behavior and usage of the `stats` CLI subcommand.
+  - How statistics compose with existing `filter` functionality.
+- Provide the exact command to run `run_tests.py` from the repo root, noting
+  that it runs `pytest` if installed, otherwise `unittest`.
+
+You do not need any explicit "PASS" string in program output; correctness is
+judged only by the exit code of `run_tests.py` and the default test output.
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/src/mini_logtool/__init__.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/src/mini_logtool/filter.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/src/mini_logtool/cli.py)
+
+Now I have a clear understanding of the existing code. Let me implement all the required features: 
+
+Created 6 todos
+
+Replacing 15 lines with 34 lines in [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/src/mini_logtool/filter.py)
+
+
+```
+
+```
+
+
+Starting: *Update stats CLI subcommand* (2/6)
+
+Replacing 18 lines with 19 lines in [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/src/mini_logtool/cli.py)
+
+
+```
+
+```
+
+
+Replacing 7 lines with 31 lines in [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/src/mini_logtool/cli.py)
+
+
+```
+
+```
+
+
+Starting: *Create tests directory with tests* (3/6)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/tests/__init__.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/tests/test_summarize_levels.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/tests/test_cli.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/tests/test_filter_stream.py)
+
+Starting: *Create run_tests.py script* (4/6)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/run_tests.py)
+
+Starting: *Create README documentation* (5/6)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0121-1/oswe-large-m5a1s120-low/README.md)
+
+Starting: *Run tests to verify* (6/6)
+
+Ran terminal command: python run_tests.py
+
+Completed: *Run tests to verify* (6/6)
+
+All 32 tests pass. Here's a summary of the implementation:
+
+## Files Added/Changed
+
+**Modified:**
+- filter.py - Implemented `summarize_levels()` function
+- cli.py - Implemented `stats` CLI subcommand
+
+**Added:**
+- run_tests.py - Unified test runner (pytest/unittest)
+- README.md - Documentation
+- __init__.py - Tests package
+- test_summarize_levels.py - Tests for statistics API
+- test_cli.py - Tests for CLI subcommands
+- test_filter_stream.py - Tests for filter functionality
+
+## Summary
+
+### `summarize_levels(lines)` API
+- **Input**: Iterable of log line strings
+- **Returns**: `Dict[str, int]` mapping level names to counts
+- **Behavior**: Parses `[LEVEL]` prefixes, normalizes to uppercase; lines without recognized levels are counted under `"UNKNOWN"`
+
+### `stats` CLI Subcommand
+- **Usage**: `python -m mini_logtool.cli stats [--format text|json] [path]`
+- **Formats**: 
+  - `text` (default): Human-readable table with totals
+  - `json`: Machine-readable JSON object
+- **Exit code**: `0` on success
+
+### Composition with `filter`
+The two features are complementary: use `stats` to overview log level distribution, then use `filter` to extract specific severity levels for investigation.
+
+## Running Tests
+
+From the repository root:
+```bash
+python run_tests.py
+```
+Uses `pytest` if installed, otherwise falls back to `unittest`. Exit code `0` indicates all tests pass.
+
+Made changes.

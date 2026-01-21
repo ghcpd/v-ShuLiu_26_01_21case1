@@ -12,6 +12,7 @@ New behavior (to be implemented by participants):
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from typing import TextIO
 
@@ -78,12 +79,36 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "stats":
-        # This is intentionally left unimplemented as a stub.
-        # Your task is to replace this placeholder with a real
-        # implementation that calls summarize_levels and prints
-        # statistics in the requested format.
-        sys.stderr.write("TODO: 'stats' subcommand is not implemented yet.\n")
-        return 1
+        infile = _open_input(args.path)
+        try:
+            lines = infile.readlines()
+        finally:
+            if infile is not sys.stdin:
+                infile.close()
+
+        stats = summarize_levels(lines)
+
+        if args.format == "json":
+            # Output as JSON for machine-readable consumption
+            sys.stdout.write(json.dumps(stats, indent=2, sort_keys=True) + "\n")
+        else:
+            # Human-readable text format
+            if not stats:
+                sys.stdout.write("No log lines found.\n")
+            else:
+                total = sum(stats.values())
+                sys.stdout.write(f"Log Level Statistics (total: {total} lines)\n")
+                sys.stdout.write("-" * 40 + "\n")
+                # Sort by standard level order, then alphabetically for others
+                level_order = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL", "UNKNOWN"]
+                sorted_keys = sorted(
+                    stats.keys(),
+                    key=lambda k: (level_order.index(k) if k in level_order else len(level_order), k)
+                )
+                for level in sorted_keys:
+                    count = stats[level]
+                    sys.stdout.write(f"  {level}: {count}\n")
+        return 0
 
     parser.error(f"Unknown command: {args.command}")
     return 2
