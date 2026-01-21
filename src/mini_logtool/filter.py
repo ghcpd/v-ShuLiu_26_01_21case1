@@ -52,15 +52,28 @@ def filter_stream(infile: IO[str], outfile: IO[str], min_level: str = "INFO") ->
 def summarize_levels(lines: Iterable[str]) -> Dict[str, int]:
     """Summarize log levels from an iterable of lines.
 
-    This function is intentionally left unimplemented in the baseline
-    repository. It is the primary target of the "new feature" task.
+    Parses each line to extract its log level using the same logic as
+    :func:`_parse_level`. Returns a dictionary mapping level names to their
+    counts.
 
-    Participants should implement logic that parses log levels from lines
-    (e.g., using :func:`_parse_level`) and returns a mapping from level name
-    to count, plus any additional structure they deem appropriate.
+    Lines without a recognizable level (no ``[LEVEL]`` prefix or unrecognized
+    level name) are counted under the key ``"UNKNOWN"``.
+
+    :param lines: An iterable of log line strings.
+    :return: A dictionary with level names as keys and counts as values.
+             Example: ``{"INFO": 10, "ERROR": 2, "UNKNOWN": 1}``
+
+    Example::
+
+        >>> lines = ["[INFO] Starting", "[ERROR] Failed", "No level here"]
+        >>> summarize_levels(lines)
+        {'INFO': 1, 'ERROR': 1, 'UNKNOWN': 1}
     """
 
-    raise NotImplementedError(
-        "summarize_levels is not implemented in the baseline project. "
-        "Implement it as part of the new feature."
-    )
+    counts: Dict[str, int] = {}
+    for line in lines:
+        level = _parse_level(line)
+        if level is None:
+            level = "UNKNOWN"
+        counts[level] = counts.get(level, 0) + 1
+    return counts
