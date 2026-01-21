@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import json
 from typing import TextIO
 
 from .filter import filter_stream, summarize_levels
@@ -78,12 +79,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "stats":
-        # This is intentionally left unimplemented as a stub.
-        # Your task is to replace this placeholder with a real
-        # implementation that calls summarize_levels and prints
-        # statistics in the requested format.
-        sys.stderr.write("TODO: 'stats' subcommand is not implemented yet.\n")
-        return 1
+        infile = _open_input(args.path)
+        try:
+            summary = summarize_levels(infile)
+        finally:
+            if infile is not sys.stdin:
+                infile.close()
+
+        if args.format == "json":
+            sys.stdout.write(json.dumps(summary, sort_keys=True))
+        else:
+            if summary:
+                lines = [f"{level} {count}" for level, count in summary.items()]
+                sys.stdout.write("\n".join(lines) + "\n")
+        return 0
 
     parser.error(f"Unknown command: {args.command}")
     return 2
