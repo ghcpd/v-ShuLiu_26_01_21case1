@@ -1,0 +1,171 @@
+**Role & Objective**
+You are an expert Python developer and CLI tool designer. Your goal is to design and fully implement a new log statistics feature for an existing mini command-line and library tool called `mini_logtool`, so that all feature requirements, tests, and documentation are satisfied in a single pass.
+
+**Inputs & Context**
+- The repository already exists and contains at least the following files:
+  - `src/mini_logtool/__init__.py`: Public package API definition.
+  - `src/mini_logtool/filter.py`: Core log filtering helpers.
+    - Contains `filter_stream(infile, outfile, min_level: str = "INFO")` which currently filters log lines by minimum severity.
+    - Declares `summarize_levels(lines)` but currently raises `NotImplementedError`.
+  - `src/mini_logtool/cli.py`: Command-line interface.
+    - Contains a working `filter` subcommand.
+    - Contains a `stats` subcommand stub that prints a TODO message and exits non-zero.
+- Existing behavior:
+  - The tool reads a plain-text log from stdin or from a file.
+  - Each log line is expected to start with a level marker like `[INFO]`.
+  - `filter_stream` writes only those lines whose level is at or above a chosen minimum severity.
+- Missing behavior:
+  - Any form of summary/statistics about log levels.
+  - Any machine-readable statistics output.
+
+**Step-by-Step Instructions**
+1. **Implement `summarize_levels` in `filter.py`**
+   - Implement the previously stubbed function `summarize_levels(lines)` in `src/mini_logtool/filter.py`.
+   - The function must:
+     - Accept an iterable of log line strings.
+     - Parse log levels from each line using the same rules as the existing filtering logic (e.g., using or mirroring the existing level-parsing helper that looks for a `[LEVEL]` prefix at the start of the line).
+     - Count how many lines correspond to each distinct level name.
+     - Use a clear and documented behavior for lines that do not contain a recognizable level marker.
+       - Define and implement a consistent policy, such as counting these under a special key (e.g., `"UNKNOWN"`) or similar, and ensure the behavior is documented.
+   - Return value:
+     - A mapping/dictionary of the form `{level_name: count}`, where `level_name` is a string (e.g., `"INFO"`, `"ERROR"`) and `count` is an integer.
+     - The function must contain real logic and must not raise `NotImplementedError`.
+   - Ensure that `summarize_levels` logic is independent of `filter_stream` and does not change `filter_stream`’s behavior.
+
+2. **Export `summarize_levels` from `__init__.py`**
+   - In `src/mini_logtool/__init__.py`, ensure that `summarize_levels` is imported from `.filter` and included in `__all__` so it becomes part of the public API.
+   - Confirm that both `filter_stream` and `summarize_levels` are documented in the module docstring or comments as part of the public API.
+
+3. **Design and Implement the `stats` CLI Subcommand**
+   - Work in `src/mini_logtool/cli.py`.
+   - The `filter` subcommand is already working and must remain backward compatible:
+     - Do not change its basic arguments, behavior, or exit codes.
+   - Replace the existing `stats` stub with a fully working implementation that:
+     - Reads log lines from either stdin or a file, using the existing pattern in the file (e.g., a helper that treats `-` or no path as stdin, and a path string as a file to open).
+     - Calls `summarize_levels` on the stream of lines.
+     - Supports at least one human-readable text output format and one machine-readable format (e.g., JSON), controlled by a `--format` argument.
+       - Recommended interface:
+         - Positional argument: optional `path`, defaulting to `-` for stdin.
+         - Option: `--format` with choices like `text` and `json`, defaulting to `text`.
+     - For text output:
+       - Print a stable, compact, and human-readable summary of per-level counts.
+       - Ensure the format is deterministic so tests can assert on specific strings.
+     - For JSON output:
+       - Emit a valid JSON object representing the `{level_name: count}` mapping returned by `summarize_levels`.
+       - Ensure that numeric values are integers and keys are strings.
+     - Handle an empty input stream gracefully (e.g., by printing an appropriate message in text mode or `{}` in JSON mode) and still exit successfully.
+   - Exit code behavior for `stats`:
+     - Return `0` on successful processing, even if there are no lines or only unrecognized lines.
+     - Return a non-zero exit code on argument parsing errors or unexpected runtime errors.
+   - Ensure that `stats` does NOT alter the semantics of the existing `filter` subcommand or `filter_stream`.
+
+4. **Maintain Backwards Compatibility and Constraints**
+   - Do not change the semantics or signature of `filter_stream`.
+   - Do not change the existing argument structure or main purpose of the `filter` CLI subcommand.
+   - Use only the Python standard library for all added code.
+   - Ensure compatibility with Python 3.8+ and Windows 10+.
+   - Do not introduce any network calls or external service dependencies.
+
+5. **Implement Unified Test Entry Script `run_tests.py`**
+   - At the repository root, create a script `run_tests.py` that serves as the single entry point for running all tests.
+   - Behavior:
+     - When invoked as `python run_tests.py` from the repo root, it must:
+       - Discover and run all tests located under the `tests/` directory.
+       - Prefer `pytest` test running if `pytest` can be imported.
+         - If `pytest` is available, run it programmatically (e.g., via `pytest.main([...])`) over the test directory.
+       - If `pytest` is not available (i.e., `ImportError`), fall back to the standard library `unittest` discovery.
+         - Use `unittest.TestLoader().discover("tests")` (or equivalent) and `unittest.TextTestRunner` to run the suite.
+     - Exit code:
+       - `0` only if all tests pass.
+       - Non-zero if there are any test failures or errors.
+     - Do not print any custom success banners; rely on the default output of `pytest` or `unittest`.
+
+6. **Create or Extend the Test Suite in `tests/`**
+   - Ensure there is a `tests/` directory at the repo root.
+   - Add or update tests with at least the following coverage:
+     1. **Statistics Functionality (`summarize_levels`)**
+        - Typical logs:
+          - Multiple lines with common levels (e.g., `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`).
+          - Verify correct counting per level.
+        - Edge cases:
+          - Lines without any `[LEVEL]` prefix.
+          - Malformed or partial level markers.
+          - Mixed case level names (e.g., `[info]`, `[InFo]`) if your parser is case-insensitive.
+          - All lines unrecognized → ensure they are counted according to the defined policy (e.g., under `"UNKNOWN"`).
+          - Empty input iterable → ensure the function returns an empty mapping.
+        - Optional: tests that confirm the function handles very long logs or many distinct custom levels, as long as they are self-contained.
+     2. **Filter Functionality (`filter_stream`)** (optional but recommended)
+        - Confirm that filtering respects the level ordering and threshold.
+        - Confirm that lines with missing or unrecognized levels are dropped (or otherwise behave as in the existing implementation).
+        - Confirm that `min_level` is case-insensitive if that is the current behavior.
+     3. **CLI `filter` Subcommand**
+        - Test running `filter` with stdin input and default options.
+        - Test `filter` with different `--min-level` values and ensure correct lines are printed.
+        - Confirm exit code `0` on success.
+     4. **CLI `stats` Subcommand**
+        - Test `stats` reading from stdin, both with text and JSON output.
+        - Test `stats` reading from a file path.
+        - Confirm that the JSON output parses into the expected mapping and that counts are correct.
+        - Test behavior with empty input.
+        - Test behavior with lines that have no log levels, ensuring that they follow the chosen "unrecognized line" policy.
+        - Confirm that exit code is `0` on normal operation.
+     5. **Integration Tests** (optional but recommended)
+        - Test a pipeline that filters logs using `filter` and then passes the result into `stats`, verifying that the statistics reflect only the filtered subset.
+   - Structure tests so they are compatible with both `pytest` and `unittest` discovery.
+
+7. **Create a README for `mini_logtool`**
+   - Add a `README` file in the repository root documenting:
+     - The overall purpose of `mini_logtool` (a small CLI and library tool for processing line-based logs with `[LEVEL]` prefixes).
+     - The filtering API:
+       - `filter_stream(infile, outfile, min_level="INFO")`.
+       - How it interprets levels and thresholds.
+       - What happens to lines without recognizable levels.
+     - The statistics API:
+       - `summarize_levels(lines)`.
+       - Input type (iterable of strings) and return structure (`{level_name: count}`).
+       - Policy for lines without a recognizable level (e.g., counted as `"UNKNOWN"`).
+     - CLI usage:
+       - `filter` subcommand: arguments, purpose, example invocations, and exit codes.
+       - `stats` subcommand: arguments (`path`, `--format`), example invocations, text vs JSON output, and exit codes.
+       - How `filter` and `stats` can be composed in pipelines.
+     - How to run the tests:
+       - Explicitly document that `python run_tests.py` from the repo root will run the test suite.
+       - Mention that it prefers `pytest` when installed, otherwise uses `unittest`.
+
+**Output Specification**
+- Updated and fully working source files:
+  - `src/mini_logtool/filter.py` with a complete `summarize_levels` implementation.
+  - `src/mini_logtool/__init__.py` exporting both `filter_stream` and `summarize_levels` as public API.
+  - `src/mini_logtool/cli.py` with a fully functional `stats` subcommand that supports at least `text` and `json` output formats.
+- A `run_tests.py` script at the repo root that:
+  - Runs tests under `tests/`.
+  - Uses `pytest` if available, otherwise `unittest`.
+  - Exits with `0` on all tests passing, non-zero otherwise.
+- A `tests/` directory containing tests that cover:
+  - `summarize_levels` for normal, boundary, and error-like cases.
+  - Optionally `filter_stream`.
+  - CLI behavior for `filter` and `stats`, including integration where appropriate.
+- A `README` file at the repo root describing:
+  - Project intent and typical use cases.
+  - Filtering and statistics features.
+  - CLI subcommands and their key behaviors.
+  - How to run the full test suite using `run_tests.py`.
+- Final behavior verification:
+  - Running `python run_tests.py` from the repo root should complete successfully with exit code `0` when the implementation is correct.
+
+**Constraints & Preferences**
+- Do not change the semantics of `filter_stream` or the fundamental behavior and arguments of the `filter` CLI subcommand.
+- Use only the Python standard library; do not introduce third-party dependencies.
+- Ensure compatibility with Python 3.8+.
+- Ensure the tool works correctly on Windows 10+.
+- Do not perform any network access or use external services.
+- Ensure all new code is deterministic so tests can reliably assert on outputs (especially for the `stats` text and JSON formats).
+
+**Quality Gates**
+- Before considering the task complete, verify:
+  - All new and existing tests pass when running `python run_tests.py` from the repo root (exit code `0`).
+  - The `filter` subcommand continues to behave as before, with unchanged semantics and compatible CLI interface.
+  - The `stats` subcommand correctly processes stdin and files, supports both text and JSON output, and uses `summarize_levels` internally.
+  - The public API of `mini_logtool` includes `filter_stream` and `summarize_levels`, with behavior matching the documentation.
+  - The README clearly explains usage, APIs, and test running instructions.
+- Treat any deviation from the behaviors and constraints described above as a defect that must be corrected before finalizing the implementation.
