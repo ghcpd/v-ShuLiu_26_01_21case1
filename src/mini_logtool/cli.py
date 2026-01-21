@@ -12,6 +12,7 @@ New behavior (to be implemented by participants):
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from typing import TextIO
 
@@ -78,12 +79,30 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "stats":
-        # This is intentionally left unimplemented as a stub.
-        # Your task is to replace this placeholder with a real
-        # implementation that calls summarize_levels and prints
-        # statistics in the requested format.
-        sys.stderr.write("TODO: 'stats' subcommand is not implemented yet.\n")
-        return 1
+        infile = _open_input(args.path)
+        try:
+            lines = infile.readlines()
+        finally:
+            if infile is not sys.stdin:
+                infile.close()
+
+        stats = summarize_levels(lines)
+
+        if args.format == "json":
+            # Output as JSON with sorted keys for stable output
+            sys.stdout.write(json.dumps(stats, sort_keys=True) + "\n")
+        else:
+            # Human-readable text format
+            total = sum(stats.values())
+            sys.stdout.write(f"Total lines: {total}\n")
+            # Sort levels: standard levels in order, then others alphabetically
+            level_order = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+            standard_levels = [lvl for lvl in level_order if lvl in stats]
+            other_levels = sorted(k for k in stats if k not in level_order)
+            for level in standard_levels + other_levels:
+                count = stats[level]
+                sys.stdout.write(f"  {level}: {count}\n")
+        return 0
 
     parser.error(f"Unknown command: {args.command}")
     return 2
